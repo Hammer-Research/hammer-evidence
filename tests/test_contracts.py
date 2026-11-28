@@ -1,6 +1,7 @@
 import copy
 import json
 from pathlib import Path
+
 import pytest
 
 from hammer_evidence import audit_cohort, compare_reviews, run_experiment, verify_run
@@ -143,3 +144,56 @@ def test_invalid_plan_fails_before_reservation(tmp_path,change):
     else:args['code_files']={'wrong':next(iter(args['inputs'].values()))}
     with pytest.raises(ValueError):run_experiment(out,**args)
     assert not out.exists()
+
+
+def change_directory(inputs, config):
+    import os
+    os.chdir(config['directory'])
+    if config.get('fail'):
+        raise RuntimeError('invented callback failure')
+    return {'snapshot_available': inputs['values'].is_file()}
+
+
+@pytest.mark.parametrize('fails', [False, True])
+def test_relative_run_survives_callback_directory_change(tmp_path, monkeypatch, fails):
+    args = arguments(tmp_path)
+    other = tmp_path/'other'
+    other.mkdir()
+    args.update(compute=change_directory, config={'directory': str(other), 'fail': fails})
+    monkeypatch.chdir(tmp_path)
+    if fails:
+        with pytest.raises(RuntimeError, match='invented callback failure'):
+            run_experiment('relative-run', **args)
+    else:
+        assert run_experiment('relative-run', **args)['status'] == 'completed'
+        assert verify_run(tmp_path/'relative-run')['status'] == 'checksums_verified'
+    receipt = json.loads((tmp_path/'relative-run/receipt.json').read_text())
+    assert receipt['status'] == ('failed' if fails else 'completed')
+    assert not (other/'relative-run').exists()
+
+
+def tamper_manifest(inputs, config):
+    (inputs['values'].parent.parent/'manifest.json').write_text('{}')
+    return {}
+
+
+def test_manifest_mutation_records_failure(tmp_path):
+    args = arguments(tmp_path)
+    args['compute'] = tamper_manifest
+    out = tmp_path/'run'
+    with pytest.raises(ValueError, match='Manifest modified'):
+        run_experiment(out, **args)
+    assert json.loads((out/'receipt.json').read_text())['status'] == 'failed'
+    with pytest.raises(FileExistsError):
+        run_experiment(out, **args)
+
+
+def test_snapshot_copy_failure_records_failure(tmp_path, monkeypatch):
+    import hammer_evidence.runs as runs
+    def fail_copy(*args):
+        raise OSError('invented copy failure')
+    monkeypatch.setattr(runs.shutil, 'copyfile', fail_copy)
+    out = tmp_path/'run'
+    with pytest.raises(OSError, match='invented copy failure'):
+        run_experiment(out, **arguments(tmp_path))
+    assert json.loads((out/'receipt.json').read_text())['status'] == 'failed'

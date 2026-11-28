@@ -1,6 +1,7 @@
 """Compare independent source-span annotations without adjudicating truth."""
 import json
 from datetime import datetime
+
 from .common import digest, encode, present
 
 FIELDS = ('population', 'method', 'result', 'limitation')

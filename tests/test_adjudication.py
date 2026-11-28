@@ -1,9 +1,11 @@
 import copy
 import json
+
 import pytest
+from test_contracts import arguments, review_fixture
+
 from hammer_evidence import adjudicate_reviews, run_experiment, verify_run
 from hammer_evidence.common import digest, encode
-from test_contracts import review_fixture, arguments
 
 
 def fixture():

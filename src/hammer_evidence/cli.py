@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from .cohorts import audit_cohort
-from .reviews import compare_reviews, adjudicate_reviews
+from .reviews import adjudicate_reviews, compare_reviews
 from .runs import verify_run
 
 

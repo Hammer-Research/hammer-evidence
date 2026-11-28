@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix run receipt handling when a callback changes the working directory; add snapshot/manifest failure tests.
+
 ## 0.2.0
 
 - Add explicit third-reviewer adjudication bound to source and original review hashes.
