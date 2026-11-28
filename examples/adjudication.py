@@ -1,5 +1,6 @@
 """Entirely synthetic annotations; no human-reviewed reference data."""
 import json
+
 from hammer_evidence import adjudicate_reviews
 from hammer_evidence.common import digest, encode
 

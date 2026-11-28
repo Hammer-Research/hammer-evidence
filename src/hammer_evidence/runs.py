@@ -56,7 +56,8 @@ def run_experiment(output, *, inputs, code_files, config, splits, compute, depen
     if not source or Path(source).resolve() not in {Path(p).resolve() for p in code_files.values()}:
         raise ValueError('Callback source must be included in code_files')
     versions = {name: importlib.metadata.version(name) for name in dependencies}
-    folder = Path(output)
+    # A trusted callback may change cwd; run ownership must remain stable.
+    folder = Path(output).resolve()
     folder.mkdir(parents=True, exist_ok=False)
     receipt = {'schema': 'hammer-run-receipt-v1', 'status': 'reserved', 'created_at': _time(),
                'clinical_validity': 'not_established', 'independence_certified': False}
