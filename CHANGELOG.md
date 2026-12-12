@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Add `audit_design` and a `design` CLI command: cross-tabulate a class label against declared covariates and flag complete separation, empty cells and single-level covariates. New report schema `hammer-design-audit-v1`; existing schemas are unchanged.
 - Add `read_series_matrix_metadata` and a `geo-metadata` CLI command: read sample metadata from a local GEO series-matrix file without parsing expression rows or using the network.
