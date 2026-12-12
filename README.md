@@ -1,8 +1,9 @@
 # hammer-evidence
 
-Small, composable research checks using Python's standard library. Three modules, no databases, network calls, model downloads or runtime dependencies.
+Small, composable research checks using Python's standard library. Four modules, no databases, network calls, model downloads or runtime dependencies.
 
 - `audit_cohort`: flag declared sample/patient overlap, repeated specimens, missing metadata and endpoint/assay differences.
+- `audit_design`: flag a class label that cannot be separated from a recorded covariate such as site, batch or sex.
 - `compare_reviews`: verify exact source spans and compare two attributed annotations without treating agreement as truth.
 - `run_experiment` / `verify_run`: snapshot declared inputs, code, configuration and splits; run a Python callback once; checksum results and preserve failure receipts.
 
@@ -29,6 +30,24 @@ report = audit_cohort(samples, expected_endpoint='EAC_vs_Barrett_tissue', expect
 ```
 
 `samples` is a nonempty list of objects with string fields `sample_namespace`, `sample_id`, `cohort`, `role` (`development` or `evaluation`), `patient_namespace`, `patient_id`, `identity_source`, `endpoint` and `assay`. Unknown values remain missing; shared sample-title prefixes are not patient identities. Match aliases through a reviewed crosswalk before calling this function. Multiple unresolved namespaces are flagged. Repeated specimens are counted separately from distinct reported patient groups. Output contains aggregate counts and issue codes, not raw identities. Assay mismatch flags a review requirement, not proof that transfer is impossible.
+
+## Design check
+
+```python
+from hammer_evidence import audit_design
+
+report = audit_design(samples, label='tissue', covariates=['site', 'batch', 'sex'])
+```
+
+`audit_design` cross-tabulates a class label against covariates you name and reports, per covariate: `determines_label` (every level holds one class, so the classes cannot be separated from it), `partially_separable` (some class is absent from some level), `single_level` (one value throughout, which limits who a result applies to), `all_cells_observed`, or `not_assessable`. Unknown values stay missing and never become a level. Counts are specimens, not patients. Tables are omitted for covariates with more than 12 levels, which may be identity fields. `all_cells_observed` is not evidence of balance, and covariates you did not supply are invisible; `unconfounded_certified` is always false. Run `python examples/design_audit.py` for a synthetic case.
+
+`read_series_matrix_metadata(path)` turns a GEO series-matrix file you have already downloaded (`.txt` or `.txt.gz`) into such records. It reads the `!Sample_` header lines, stops at the expression table marker and makes no network request. Characteristics written as `key: value` become fields; anything else is kept under `characteristics_unparsed`. Sample titles are not patient identities. Check the data's terms of use yourself.
+
+```sh
+hammer-evidence geo-metadata GSE0000_series_matrix.txt.gz > samples.json
+# add "label" and "covariates" keys beside "samples", then:
+hammer-evidence design samples.json
+```
 
 ## Evidence review
 
