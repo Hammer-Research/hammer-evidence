@@ -24,4 +24,5 @@ jobs:
       - run: python -m pytest tests -q
       - run: python examples/first_run.py
       - run: python examples/adjudication.py
+      - run: python examples/design_audit.py
       - run: hammer-evidence --help
